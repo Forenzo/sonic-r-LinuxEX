@@ -28,12 +28,27 @@ jobs:
           else
             make -j2 release 2>&1 | tee linux-build.log
           fi
+      - name: Verify portable MiniUPnPc linkage
+        working-directory: sonic-r-main/source/sdl
+        run: |
+          if [ "${{ matrix.renderer }}" = gles ]; then
+            exe=build-release-gles/sonicr
+          else
+            exe=build-release/sonicr
+          fi
+          readelf -d "$exe" | tee dynamic-dependencies.log
+          if grep -q 'NEEDED.*libminiupnpc' dynamic-dependencies.log; then
+            echo "Unexpected shared MiniUPnPc dependency"
+            exit 1
+          fi
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: linux-build-log-${{ matrix.renderer }}
-          path: sonic-r-main/source/sdl/linux-build.log
+          path: |
+            sonic-r-main/source/sdl/linux-build.log
+            sonic-r-main/source/sdl/dynamic-dependencies.log
       - name: Upload executable
         uses: actions/upload-artifact@v4
         with:

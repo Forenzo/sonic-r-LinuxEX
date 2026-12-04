@@ -95,6 +95,18 @@ else
   endif
 endif
 
+# Link MiniUPnPc privately on Linux to avoid distro-specific SONAME dependencies.
+STATIC_MINIUPNPC ?= 1
+ifeq ($(UNAME_S),Linux)
+  ifeq ($(STATIC_MINIUPNPC),1)
+    MINIUPNPC_ARCHIVE := $(shell $(CC) -print-file-name=libminiupnpc.a)
+    ifeq ($(MINIUPNPC_ARCHIVE),libminiupnpc.a)
+      $(error Static MiniUPnPc archive unavailable; install libminiupnpc-dev or use STATIC_MINIUPNPC=0)
+    endif
+    MATCHMAKER_LIBS := $(MINIUPNPC_ARCHIVE)
+  endif
+endif
+
 # Single-precision build: route sr_double → float. The actual DC build pairs
 # this with `-m4-single-only` (sh-elf-gcc), which constrains code generation
 # to single precision regardless of literal types. Host FLOAT32=1 builds are
