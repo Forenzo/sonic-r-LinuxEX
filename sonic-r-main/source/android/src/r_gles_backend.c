@@ -20,14 +20,24 @@
 #include "r_texture.h"
 #include "platform.h"
 #include "net_transport.h"
+#ifdef SONICR_ANDROID
 #include "touch_overlay.h"
+#endif
 #include "video_config.h"
+#ifdef SONICR_ANDROID
 #include <android/log.h>
+#endif
 #include <time.h>
 
+#ifdef SONICR_ANDROID
 #define GLES_LOGI(...) __android_log_print(ANDROID_LOG_INFO, "SonicR-GLES", __VA_ARGS__)
 #define GLES_LOGW(...) __android_log_print(ANDROID_LOG_WARN, "SonicR-GLES", __VA_ARGS__)
 #define GLES_LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "SonicR-GLES", __VA_ARGS__)
+#else
+#define GLES_LOGI(...) SDL_LogInfo(SDL_LOG_CATEGORY_RENDER, __VA_ARGS__)
+#define GLES_LOGW(...) SDL_LogWarn(SDL_LOG_CATEGORY_RENDER, __VA_ARGS__)
+#define GLES_LOGE(...) SDL_LogError(SDL_LOG_CATEGORY_RENDER, __VA_ARGS__)
+#endif
 
 /* Diagnostic High-Resolution Timing */
 uint64_t GetTimeNs(void)
@@ -1326,7 +1336,9 @@ void FlipD3D(void)
     int fullH = s_curFullH > 0 ? s_curFullH : 480;
 
     uint64_t t_touch0 = GetTimeNs();
+#ifdef SONICR_ANDROID
     TouchOverlay_Render(fullW, fullH);
+#endif
     s_timeTouchOverlayNs += (GetTimeNs() - t_touch0);
 
     R_ResetState();

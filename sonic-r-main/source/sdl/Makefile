@@ -46,6 +46,21 @@ endif
 # Exclude GLES2 backend (selected via Makefile.emscripten or GLES2=1)
 CSRC = $(shell find $(SRCDIR) -name '*.c' ! -path '$(SRCDIR)/gles2/*')
 
+# Experimental Linux shader renderer, sharing the Android backend.
+LINUX_GLES ?= 0
+ifeq ($(LINUX_GLES),1)
+  ifneq ($(UNAME_S),Linux)
+    $(error LINUX_GLES=1 currently requires Linux)
+  endif
+  ifeq ($(SOFT),1)
+    $(error LINUX_GLES and SOFT are mutually exclusive)
+  endif
+  CSRC := $(filter-out $(SRCDIR)/r_gl_backend.c $(SRCDIR)/render_gl.c $(SRCDIR)/r_soft_backend.c $(SRCDIR)/desktop_perf.c,$(CSRC))
+  GL_CFLAGS += -DSONICR_LINUX_GLES
+  GL_LIBS = -lGLESv2
+  BUILDDIR = build-gles
+endif
+
 SDL_CFLAGS = $(shell sdl2-config --cflags)
 ifneq ($(IS_MINGW),)
   # Static-link chain for MSYS2 UCRT64: explicit SDL2 + SDL2_mixer codec deps
@@ -117,11 +132,17 @@ LDFLAGS = $(SANITIZE) $(GL_LIBS) -lm $(SDL_LIBS) $(MATCHMAKER_LIBS) $(EXTRA_LDFL
 # Object files
 COBJS = $(patsubst $(SRCDIR)/%.c, $(BUILDDIR)/%.o, $(CSRC))
 OBJS = $(COBJS)
+ifeq ($(LINUX_GLES),1)
+  OBJS += $(BUILDDIR)/r_gles_shared.o
+endif
 
 TARGET = $(BUILDDIR)/sonicr
 
 # Release build: no sanitizers, full optimization
 RELEASE_BUILDDIR = build-release
+ifeq ($(LINUX_GLES),1)
+  RELEASE_BUILDDIR = build-release-gles
+endif
 RELEASE_CFLAGS = -I$(SRCDIR) -Iinclude -std=c11 -Os -g -Wall -Wextra \
                  -fno-common \
                  -Wno-unused-variable -Wno-unused-function \
@@ -132,6 +153,9 @@ RELEASE_CFLAGS = -I$(SRCDIR) -Iinclude -std=c11 -Os -g -Wall -Wextra \
                  $(SDL_CFLAGS) $(MATCHMAKER_CFLAGS) $(FLOAT32_CFLAGS) $(SOFT_CFLAGS)
 RELEASE_LDFLAGS = $(GL_LIBS) -lm $(SDL_LIBS) $(MATCHMAKER_LIBS) $(EXTRA_LDFLAGS)
 RELEASE_OBJS = $(patsubst $(SRCDIR)/%.c, $(RELEASE_BUILDDIR)/%.o, $(CSRC))
+ifeq ($(LINUX_GLES),1)
+  RELEASE_OBJS += $(RELEASE_BUILDDIR)/r_gles_shared.o
+endif
 RELEASE_TARGET = $(RELEASE_BUILDDIR)/sonicr
 
 .PHONY: all clean release release-clean
@@ -171,3 +195,13 @@ $(RELEASE_BUILDDIR)/excluded:
 
 release-clean:
 	rm -rf $(RELEASE_BUILDDIR)
+
+ifeq ($(LINUX_GLES),1)
+$(BUILDDIR)/r_gles_shared.o: ../android/src/r_gles_backend.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+$(RELEASE_BUILDDIR)/r_gles_shared.o: ../android/src/r_gles_backend.c
+	@mkdir -p $(dir $@)
+	$(CC) $(RELEASE_CFLAGS) -c -o $@ $<
+endif

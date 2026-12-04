@@ -8,27 +8,35 @@ permissions:
   contents: read
 jobs:
   build:
+    strategy:
+      fail-fast: false
+      matrix:
+        renderer: [legacy, gles]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libsdl2-dev libsdl2-mixer-dev libminiupnpc-dev libgl1-mesa-dev
+          sudo apt-get install -y build-essential pkg-config libsdl2-dev libsdl2-mixer-dev libminiupnpc-dev libgl1-mesa-dev libgles-dev
       - name: Compile desktop baseline
         working-directory: sonic-r-main/source/sdl
         run: |
           set -o pipefail
-          make -j2 release 2>&1 | tee linux-build.log
+          if [ "${{ matrix.renderer }}" = gles ]; then
+            make -j2 release LINUX_GLES=1 2>&1 | tee linux-build.log
+          else
+            make -j2 release 2>&1 | tee linux-build.log
+          fi
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: linux-build-log
+          name: linux-build-log-${{ matrix.renderer }}
           path: sonic-r-main/source/sdl/linux-build.log
       - name: Upload executable
         uses: actions/upload-artifact@v4
         with:
-          name: sonic-r-linux-x86_64
-          path: sonic-r-main/source/sdl/build-release/sonicr
+          name: sonic-r-linux-x86_64-${{ matrix.renderer }}
+          path: sonic-r-main/source/sdl/build-release*/sonicr
           if-no-files-found: error
