@@ -63,6 +63,8 @@ jobs:
           chmod +x package/LinuxEX/sonicr-*
           cp -a sonic-r-main/DATA/. package/LinuxEX/extras/
           cp sonic-r-main/source/sdl/gamecontrollerdb.txt package/LinuxEX/extras/
+          cp launcher/import_disc.py package/LinuxEX/
+          python3 -m py_compile launcher/import_disc.py
           cp LICENSE package/LinuxEX/
           tar -czf LinuxEX-linux-x86_64.tar.gz -C package LinuxEX
       - uses: actions/upload-artifact@v4

@@ -16,3 +16,7 @@ make -j2 release LINUX_GLES=1
 Legacy fallback: `make -j2 release`, then `./build-release/sonicr /path/to/owned-game-data`.
 
 The GLES build shares the Android shader source, uses desktop SDL input and windowing, and omits the Android touch overlay. Linux GLES runtime support and graphical accuracy require testing. Both build variants are compiled by CI.
+
+## Import a PC disc
+
+Install Python 3 and 7-Zip (Fedora/Nobara: `sudo dnf install python3 7zip`; Debian/Ubuntu: `sudo apt install python3 7zip`). In the launcher choose Import PC disc, select the CUE (with its BIN files alongside) or ISO. Assets are copied and normalized into a new folder under the user's XDG data directory, normally ~/.local/share/sonic-r-linuxex/games. CD audio is extracted as WAV. Original images are not changed. The importer supports common raw binary CUE tracks and ISO images with an accessible PC asset tree; installer-only editions and Saturn discs are not supported. No Windows installer is executed.

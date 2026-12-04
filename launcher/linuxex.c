@@ -1,7 +1,7 @@
 #include <gtk/gtk.h>
 #include <glib/gstdio.h>
 
-static GtkWidget *folder,*renderer,*aspect,*scale,*full,*unlock,*status,*play;
+static GtkWidget *folder,*renderer,*aspect,*scale,*full,*unlock,*status,*play,*import_button;
 static gchar *home,*prefs;
 static GKeyFile *cfg;
 static void say(const char *s){gtk_label_set_text(GTK_LABEL(status),s);}
@@ -21,6 +21,38 @@ static gboolean copy_missing(const char *src,const char *dst,GError **err){
     if(g_file_test(dst,G_FILE_TEST_EXISTS))return TRUE;
     GFile *a=g_file_new_for_path(src),*b=g_file_new_for_path(dst);
     gboolean ok=g_file_copy(a,b,G_FILE_COPY_NONE,NULL,NULL,NULL,err);g_object_unref(a);g_object_unref(b);return ok;
+}
+static void imported(GObject *obj,GAsyncResult *result,gpointer unused){
+    (void)unused;
+    gchar *out=NULL,*errout=NULL;GError *err=NULL;
+    gboolean ok=g_subprocess_communicate_utf8_finish(G_SUBPROCESS(obj),result,&out,&errout,&err);
+    if(ok&&g_subprocess_get_successful(G_SUBPROCESS(obj))&&out){
+        g_strchomp(out);
+        gtk_file_chooser_set_filename(GTK_FILE_CHOOSER(folder),out);
+        say("Disc imported. Ready to play.");
+    }else say(err?err->message:(errout&&*errout?errout:"Disc import failed."));
+    g_clear_error(&err);g_free(out);g_free(errout);
+    gtk_widget_set_sensitive(import_button,TRUE);gtk_widget_set_sensitive(play,TRUE);
+}
+static void import_disc(GtkButton *button,gpointer unused){
+    (void)button;(void)unused;
+    GtkWidget *dialog=gtk_file_chooser_dialog_new("Select Sonic R PC disc image",GTK_WINDOW(gtk_widget_get_toplevel(folder)),GTK_FILE_CHOOSER_ACTION_OPEN,"Cancel",GTK_RESPONSE_CANCEL,"Import",GTK_RESPONSE_ACCEPT,NULL);
+    GtkFileFilter *filter=gtk_file_filter_new();gtk_file_filter_set_name(filter,"Disc images (CUE / ISO)");
+    gtk_file_filter_add_pattern(filter,"*.[cC][uU][eE]");gtk_file_filter_add_pattern(filter,"*.[iI][sS][oO]");gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dialog),filter);
+    gchar *image=NULL;
+    if(gtk_dialog_run(GTK_DIALOG(dialog))==GTK_RESPONSE_ACCEPT)image=gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dialog));
+    gtk_widget_destroy(dialog);if(!image)return;
+    gchar *helper=g_build_filename(home,"import_disc.py",NULL);
+    gchar *library=g_build_filename(g_get_user_data_dir(),"sonic-r-linuxex","games",NULL);
+    GError *err=NULL;
+    GSubprocess *proc=g_subprocess_new(G_SUBPROCESS_FLAGS_STDOUT_PIPE|G_SUBPROCESS_FLAGS_STDERR_PIPE,&err,"python3",helper,image,library,NULL);
+    if(!proc){say(err->message);g_clear_error(&err);}
+    else{
+        gtk_widget_set_sensitive(import_button,FALSE);gtk_widget_set_sensitive(play,FALSE);
+        say("Importing disc and soundtrack…");
+        g_subprocess_communicate_utf8_async(proc,NULL,NULL,imported,NULL);g_object_unref(proc);
+    }
+    g_free(image);g_free(helper);g_free(library);
 }
 static void launch(GtkButton *button,gpointer unused){
     (void)button;(void)unused;
@@ -76,6 +108,7 @@ int main(int argc,char **argv){
     folder=gtk_file_chooser_button_new("Game data",GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER);
     gchar *saved=g_key_file_get_string(cfg,"Launcher","folder",NULL);if(saved){gtk_file_chooser_set_filename(GTK_FILE_CHOOSER(folder),saved);g_free(saved);}
     gtk_box_pack_start(GTK_BOX(box),folder,FALSE,FALSE,0);
+    import_button=gtk_button_new_with_label("Import PC disc (CUE / ISO)");g_signal_connect(import_button,"clicked",G_CALLBACK(import_disc),NULL);gtk_box_pack_start(GTK_BOX(box),import_button,FALSE,FALSE,0);
     GtkWidget *grid=gtk_grid_new();gtk_grid_set_row_spacing(GTK_GRID(grid),8);gtk_grid_set_column_spacing(GTK_GRID(grid),12);gtk_box_pack_start(GTK_BOX(box),grid,FALSE,FALSE,0);
     const char *rs[]={"Enhanced GLES2","Legacy OpenGL",NULL},*as[]={"auto","16:9","4:3",NULL},*ss[]={"native","720p","480p",NULL};
     renderer=combo(GTK_GRID(grid),0,"Renderer",rs,"renderer");aspect=combo(GTK_GRID(grid),1,"Aspect ratio",as,"aspect");scale=combo(GTK_GRID(grid),2,"Resolution",ss,"scale");
