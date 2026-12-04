@@ -659,6 +659,16 @@ int main(int argc, char *argv[])
     }
     fclose(probe);
 
+#if defined(__linux__) && !defined(SONICR_ANDROID) && !defined(__EMSCRIPTEN__)
+    char *resolved_data = getcwd(NULL, 0);
+    if (!resolved_data || setenv("SONICR_DATA_DIR", resolved_data, 1) != 0) {
+        free(resolved_data);
+        fprintf(stderr, "Cannot resolve game data directory\n");
+        return 1;
+    }
+    free(resolved_data);
+#endif
+
     /* Save menu settings on any exit (normal, window close, SCREEN_QUIT) */
     atexit(SaveGameSettings);
 

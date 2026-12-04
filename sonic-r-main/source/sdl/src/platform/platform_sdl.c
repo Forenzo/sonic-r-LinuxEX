@@ -17,6 +17,7 @@
 #include <SDL.h>
 #include <SDL_mixer.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "platform.h"
 #ifdef __EMSCRIPTEN__
@@ -611,6 +612,10 @@ void platform_shutdown(void)
  * virtual filesystem rooted at DATA_DIR). */
 const char *platform_base_path(void)
 {
+#if defined(__linux__) && !defined(__EMSCRIPTEN__)
+    const char *data = getenv("SONICR_DATA_DIR");
+    if (data && *data) return data;
+#endif
 #if defined(__EMSCRIPTEN__)
     return NULL;
 #else

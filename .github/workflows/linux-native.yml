@@ -40,3 +40,33 @@ jobs:
           name: sonic-r-linux-x86_64-${{ matrix.renderer }}
           path: sonic-r-main/source/sdl/build-release*/sonicr
           if-no-files-found: error
+  launcher:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libgtk-3-dev
+      - uses: actions/download-artifact@v4
+        with:
+          name: sonic-r-linux-x86_64-gles
+          path: gles
+      - uses: actions/download-artifact@v4
+        with:
+          name: sonic-r-linux-x86_64-legacy
+          path: legacy
+      - name: Package native launcher
+        run: |
+          mkdir -p package/LinuxEX/extras
+          cc -Os -Wall -Wextra launcher/linuxex.c -o package/LinuxEX/LinuxEX $(pkg-config --cflags --libs gtk+-3.0)
+          cp "$(find gles -type f -name sonicr -print -quit)" package/LinuxEX/sonicr-gles
+          cp "$(find legacy -type f -name sonicr -print -quit)" package/LinuxEX/sonicr-legacy
+          chmod +x package/LinuxEX/sonicr-*
+          cp -a sonic-r-main/DATA/. package/LinuxEX/extras/
+          cp sonic-r-main/source/sdl/gamecontrollerdb.txt package/LinuxEX/extras/
+          cp LICENSE package/LinuxEX/
+          tar -czf LinuxEX-linux-x86_64.tar.gz -C package LinuxEX
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LinuxEX-launcher
+          path: LinuxEX-linux-x86_64.tar.gz
+          if-no-files-found: error
