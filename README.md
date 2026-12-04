@@ -1,44 +1,53 @@
-# Sonic R — Android Edition
+# Sonic R LinuxEX
 
-An Android port and enhancement of the [Sonic R decompilation by jnmartin84](https://github.com/jnmartin84/sonic-r), featuring an OpenGL ES 2.0 rendering backend, SDL2 integration, custom touch controls, and modern Android launcher architecture.
+**Enhanced native Linux port of Sonic R (1998 PC), with a lightweight GTK3 launcher, GLES2 graphics, widescreen, mod loading and original PC disc import.**
+
+LinuxEX builds on [ZinexDa's Android edition](https://github.com/ZinexDa/sonic-r-android) of [jnmartin84's Sonic R decompilation](https://github.com/jnmartin84/sonic-r). It shares the enhanced C engine and restores native Linux support without requiring Android, Wine or an emulator.
+
+## Download and play
+
+[Download the tested Linux x86-64 package (5.44 MB)](https://github.com/Forenzo/sonic-r-LinuxEX/actions/runs/47395960150/artifacts/15871613896) (GitHub Actions artifact; sign-in may be required and artifacts expire).
+
+Extract the ZIP and the enclosed tar.gz archive. Open **LinuxEX**, select an existing PC game-data folder or import your original PC CUE/ISO disc, choose graphics settings and press Play.
+
+On Fedora/Nobara, install any missing runtime dependencies:
+
+```sh
+sudo dnf install SDL2 SDL2_mixer gtk3 libglvnd-gles python3 7zip
+```
+
+Original game assets are required. The importer supports common BIN/CUE and ISO images containing accessible PC assets, extracts CD audio, and normalizes filenames. Installer-only editions and Saturn discs are not supported. Imported assets remain separate from the application.
 
 ## Features
 
-- **GLES 2.0 Pipeline**: Custom programmable shader pipeline replacing desktop OpenGL 1.x immediate mode.
-- **Customizable Touch Controls**: Fully draggable and resizable on-screen D-Pad and action buttons with real-time visual preview.
-- **Audio & SFX Controls**: Independent volume balancing and persistence via SDL2_mixer.
-- **Dedicated Asset Installer**: Guided launcher UI allowing users to select their legal retail Sonic R PC folder.
-- **Multiplayer Architecture**: Planned cross-platform network play powered by a Rust transport sidecar and signaling hub.
+- Native Linux x86-64 engine with an optional shared GLES2 shader renderer and legacy OpenGL fallback.
+- Widescreen, native/720p/480p rendering settings, fullscreen and unlock options.
+- Small native GTK3 launcher with remembered game folder and settings.
+- PC BIN/CUE and ISO import, CD soundtrack extraction and case normalization.
+- Native mod VFS inherited from the Android port.
+- Static MiniUPnPc linkage to avoid distro-specific library ABI mismatches.
+- Android source retained; Linux build changes are isolated where practical.
 
-## Credits & Attribution
+## Testing
 
-- **Decompilation Core**: Original reverse-engineering and C translation by [jnmartin84](https://github.com/jnmartin84/sonic-r) and contributors.
-- **Android Port & GLES2 Backend**: Developed as an open-source extension of the decompilation project.
-- **Game & Assets**: *Sonic R* is © SEGA / Traveller's Tales (1997/1998). This project is an unofficial, non-commercial fan preservation effort and contains no proprietary Sega code or retail assets.
+**Initial Linux gameplay test passed — December 4, 2026.**
 
-## Legal Notice & Game Data Requirement
+The project maintainer reported successful gameplay on a Lenovo Legion Go running Nobara Linux after installing SDL2_mixer and using the MiniUPnPc compatibility build. The PC disc import had completed and the game launched successfully.
 
-> [!IMPORTANT]
-> **You must supply your own game data.** This repository contains **only the game engine and Android wrapper** — it does **not** distribute copyrighted retail tracks, textures, videos, or music. A legally purchased copy of *Sonic R* for PC is required.
+[Verified CI run](https://github.com/Forenzo/sonic-r-LinuxEX/actions/runs/47395960150): both renderers compiled, static MiniUPnPc linkage checks passed, and the launcher package was produced. Tested engine commit: [3b55d87](https://github.com/Forenzo/sonic-r-LinuxEX/commit/3b55d8770e1d7c5e3276bad65326483c68da44d9).
 
-## Building
+This is an initial real-world smoke test, not exhaustive QA. Individual renderer selection, every race, multiplayer, mods, soundtrack accuracy, Android regression testing, other Linux distributions and macOS have not been independently verified.
 
-Prerequisites:
-- Android Studio / Android SDK (API 34, NDK 28.2+)
-- JDK 21
+## Build from source
 
-```bash
-cd app
-.\gradlew.bat assembleDebug
-```
+See [LINUXEX.md](LINUXEX.md) for dependencies and build commands. [GitHub Actions](https://github.com/Forenzo/sonic-r-LinuxEX/actions) produces both engines and the launcher archive.
 
-Output APK will be at `app/build/outputs/apk/debug/SonicR-debug.apk`.
+## Credits and license
 
-## License
+- jnmartin84 and contributors: original reverse engineering and portable C engine.
+- ZinexDa and contributors: Android port, GLES2 renderer and enhancements.
+- LinuxEX: native Linux integration, launcher, disc importer and portable packaging.
 
-This project is derived from the Sonic R decompilation by [jnmartin84](https://github.com/jnmartin84/sonic-r) and is distributed under the original author's custom non-commercial license terms:
+Sonic R belongs to SEGA / Traveller's Tales. This unofficial non-commercial preservation project supplies the engine, not the retail game. You must provide your own legally obtained PC game data. The original custom non-commercial [LICENSE](LICENSE) remains in force; sale is prohibited.
 
-- **Free to Download, Build, and Modify**: You may freely download, build, and modify this code.
-- **Strict No-Sale Restriction**: You have no rights to sell this code in any form whatsoever — as source text, as an executable compiled for any platform, for profit or not for profit, as a "bonus disc" or any other packaging, with or without game data. Sale is not permitted under any circumstance.
-
-See [LICENSE](LICENSE) for the full text.
+The original Android documentation is retained in [ANDROID.md](ANDROID.md).

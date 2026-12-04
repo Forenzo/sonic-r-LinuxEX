@@ -1,7 +1,7 @@
 name: Linux native
 on:
   push:
-    branches: [feature/linux-native]
+    branches: [main, feature/linux-native]
   pull_request:
   workflow_dispatch:
 permissions:
