@@ -105,7 +105,7 @@ endif
 #         -Wno-unused-parameter \
 
 
-CFLAGS = -I$(SRCDIR) -std=c11 -Os -g -Wall -Wextra -Werror \
+CFLAGS = -I$(SRCDIR) -Iinclude -std=c11 -Os -g -Wall -Wextra -Werror \
          $(SANITIZE) -fno-common \
          -Wno-void-pointer-to-int-cast -Wno-int-to-void-pointer-cast \
          -Werror=pointer-to-int-cast -Werror=int-to-pointer-cast \
@@ -122,7 +122,7 @@ TARGET = $(BUILDDIR)/sonicr
 
 # Release build: no sanitizers, full optimization
 RELEASE_BUILDDIR = build-release
-RELEASE_CFLAGS = -I$(SRCDIR) -std=c11 -Os -g -Wall -Wextra \
+RELEASE_CFLAGS = -I$(SRCDIR) -Iinclude -std=c11 -Os -g -Wall -Wextra \
                  -fno-common \
                  -Wno-unused-variable -Wno-unused-function \
                  -Wno-unused-parameter \
