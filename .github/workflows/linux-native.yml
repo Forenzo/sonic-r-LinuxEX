@@ -1,0 +1,34 @@
+name: Linux native
+on:
+  push:
+    branches: [feature/linux-native]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libsdl2-dev libsdl2-mixer-dev libminiupnpc-dev libgl1-mesa-dev
+      - name: Compile desktop baseline
+        working-directory: sonic-r-main/source/sdl
+        run: |
+          set -o pipefail
+          make -j2 release 2>&1 | tee linux-build.log
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-build-log
+          path: sonic-r-main/source/sdl/linux-build.log
+      - name: Upload executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonic-r-linux-x86_64
+          path: sonic-r-main/source/sdl/build-release/sonicr
+          if-no-files-found: error
